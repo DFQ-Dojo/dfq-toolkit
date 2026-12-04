@@ -36,27 +36,58 @@ Our contributions are threefold:
 
 ## 📁 Repository Structure
 
-This repository is organized as a monorepo containing implementations for four popular detection backbones. Each subdirectory includes code and instructions for reproducing our experiments on that architecture.
+All detectors share one Python package, `dfq`, on Python 3.14, managed by [uv](https://docs.astral.sh/uv/).
 
-| Directory | Description |
-|-----------|-------------|
-| `resnet`  | Experiments using ResNet-based Mask R-CNN |
-| `vit`     | Experiments using ViT-based (Transformer) Mask R-CNN |
-| `yolo11`  | Experiments on the YOLOv11 series |
-| `yolov5`  | Experiments on the YOLOv5 series |
-| `tools`   | Utility scripts for dataset preparation |
+| Path | Content |
+|------|---------|
+| `src/dfq/` | The package: quantization, distillation, image generation, training, detector adapters |
+| `scripts/` | One script per stage: `labels.py`, `generate.py`, `qat.py`, `evaluate.py` |
+| `configs/` | One TOML config per detector and stage |
+| `docs/` | [Background](docs/background.md), [user manual](docs/user-manual.md), [architecture](docs/architecture.md), [glossary](docs/glossary.md) |
+| `tests/` | Unit tests that run on CPU |
+| `tools/` | Dataset download |
 
-**Note**: These submodules may require different environments or dependencies. Please refer to the `README.md` in each subdirectory for setup and usage instructions.
+All four detector families run on `dfq`, without MMDetection, Ultralytics or timm installed.
+
+New to quantization or object detection? [`docs/background.md`](docs/background.md) explains the
+problem, the ideas behind the method and how each script maps to them.
+
+To start, follow the [user manual](docs/user-manual.md):
+
+```bash
+uv sync --extra cu132
+uv run --no-sync python scripts/generate.py configs/resnet50/generate.toml
+```
 
 ## 🎀 Pretrained Model
 
 Please refer to the [huggingface page](https://huggingface.co/papers/2507.16782) to see the pretrained model of [YOLOv5](https://huggingface.co/collections/DFQ-Dojo/yolov5-dfq-models-68a090a174a34dcb4c86c075), [YOLO11](https://huggingface.co/collections/DFQ-Dojo/yolo11-dfq-models-68a5982368c66014ff20ed3f) and [ViT](https://huggingface.co/collections/DFQ-Dojo/swin-transformer-dfq-models-68bda92e4795f9294ac3b2eb) series.
 
+Box mAP (%) of the released checkpoints on all 5000 images of COCO val2017, measured with
+`scripts/evaluate.py` after `scripts/convert_released.py`; the
+[user manual](docs/user-manual.md#released-checkpoints) shows how. FP is the official float model
+each checkpoint was quantized from.
+
+| Model | FP | W8A8 | W6A6 | W4A8 |
+|---|---|---|---|---|
+| YOLOv5-s | 37.5 | 35.9 | 32.9 | – |
+| YOLOv5-m | 45.3 | 44.0 | 41.1 | – |
+| YOLOv5-l | 49.1 | 47.2 | 44.9 | – |
+| YOLO11-s | 46.9 | 46.0 | –¹ | 42.6 |
+| YOLO11-m | 51.6 | 49.5 | 46.4 | 46.8 |
+| YOLO11-l | 53.3 | 51.2 | 47.2 | 48.3 |
+| Mask R-CNN Swin-T | 46.0 | 45.3 | 42.6 | 44.1 |
+| Mask R-CNN Swin-S | 48.2 | 48.0 | 45.7 | 46.9 |
+
+¹ `DFQ-Dojo/yolo11s-dfq-lsqw6a6` holds the same file as `DFQ-Dojo/yolo11s-dfq-lsqw4a8` by mistake;
+the YOLO11-s W6A6 checkpoint is lost.
+
+Where the paper and this code differ, the code and its configs are authoritative.
+
 ## 🎈 TODO
 
 1. Release pretrained weights of Resnet based masked rcnn models.
-2. Release instructions of the evaluation of models.
-3. Convert model to a universal and ergomatic format.
+2. Convert model to a universal and ergomatic format.
 
 ## 📜 License
 

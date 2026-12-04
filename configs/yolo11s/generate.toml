@@ -1,0 +1,21 @@
+# Stage I for YOLO11s: generate the 640 x 640 calibration images from real COCO train2017 labels
+# (the old yolo11/generation/config/true_label.json, which the paper used).
+labels = "outputs/labels/coco_train_yolo.jsonl"
+output = "outputs/yolo11s/generated"
+size = [640, 640]
+batch_size = 32
+count = 2048
+verify = true
+
+[model]
+family = "yolo11s"
+weights = "weights/yolo11s.pt"
+
+[generation]
+iterations = 3000
+lr = 0.2
+schedule = "cosine_after_step"
+init = "uniform_pixels"
+clamp = false
+verify_every = 100
+weights = { detection = 0.001, tv_l1 = 0.0, tv_l2 = 0.00005, batch_norm = 0.001, first_batch_norm = 1.0 }
