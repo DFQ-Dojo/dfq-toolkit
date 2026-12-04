@@ -1,0 +1,9 @@
+# The boxes of COCO train2017 as YOLO's data loaders place them: each image letterboxed into a
+# square, in a random order. The old yolov5/distill_image.py and yolo11 true_label.json loaded
+# real labels through YOLO's loaders without augmentation and shuffled.
+source = "coco"
+output = "outputs/labels/coco_train_yolo.jsonl"
+annotations = "data/coco/annotations/instances_train2017.json"
+letterbox = true
+shuffle = true
+seed = 0
