@@ -3,8 +3,17 @@ import unittest
 import torch
 from torch import nn
 
-from dfq.quant import Method, QuantConfig, QuantConv2d, QuantLinear, QuantScope, quantize
+from dfq.quant import (
+    Method,
+    QuantConfig,
+    QuantConv2d,
+    QuantLinear,
+    QuantScope,
+    finish_calibration,
+    quantize,
+)
 from dfq.quant.functions import Rounding, learned_step_quantize, round_values
+from dfq.quant.layers import MinMaxQuantizer
 
 
 def quantize_with_grads(x: torch.Tensor, scale: float, qn: int, qp: int):
@@ -74,6 +83,51 @@ class ScopeTest(unittest.TestCase):
         fresh.load_state_dict(trained.state_dict())
         other = torch.randn(2, 3, 8, 8) * 10
         self.assertTrue(torch.equal(fresh(other), trained(other)))
+
+
+MINMAX_8BIT = QuantConfig(method=Method.MINMAX, weight_bits=8, activation_bits=8)
+
+
+class MinMaxTest(unittest.TestCase):
+    def test_per_tensor_step_size_covers_the_largest_magnitude(self) -> None:
+        quantizer = MinMaxQuantizer(bits=8, channels=1)
+        x = torch.tensor([[-3.0, 1.0, 2.0]])
+        y = quantizer(x)
+        self.assertAlmostEqual(quantizer.scale.item(), 3.0 / 127, places=6)
+        self.assertTrue(torch.allclose(y, x, atol=quantizer.scale.item() / 2))
+        self.assertAlmostEqual(y[0, 0].item(), -3.0, places=5)
+
+    def test_range_widens_while_calibrating_and_freezes_after(self) -> None:
+        quantizer = MinMaxQuantizer(bits=4, channels=1)
+        quantizer(torch.tensor([1.0, -0.5]))
+        quantizer(torch.tensor([0.2, -2.0]))
+        self.assertAlmostEqual(quantizer.scale.item(), 2.0 / 7, places=6)
+        quantizer.calibrating = False
+        y = quantizer(torch.tensor([10.0]))
+        self.assertAlmostEqual(quantizer.scale.item(), 2.0 / 7, places=6)
+        self.assertAlmostEqual(y.item(), 2.0, places=5)  # clipped at qp * scale
+
+    def test_weights_get_one_step_size_per_output_channel(self) -> None:
+        model = small_model()
+        quantize(model, MINMAX_8BIT, QuantScope(include=("*",)))
+        conv = model[0]
+        assert isinstance(conv, QuantConv2d)
+        model(torch.randn(1, 3, 8, 8))
+        expected = conv.weight.detach().abs().flatten(1).amax(dim=1) / 127
+        self.assertEqual(conv.weight_quantizer.scale.shape, (conv.out_channels,))
+        self.assertTrue(torch.allclose(conv.weight_quantizer.scale, expected))
+        self.assertEqual(conv.input_quantizer.scale.shape, (1,))
+
+    def test_calibrated_state_dict_loads_frozen(self) -> None:
+        calibrated = small_model()
+        quantize(calibrated, MINMAX_8BIT, QuantScope(include=("*",)))
+        calibrated(torch.randn(4, 3, 8, 8))
+        self.assertEqual(finish_calibration(calibrated), 4)
+        fresh = small_model()
+        quantize(fresh, MINMAX_8BIT, QuantScope(include=("*",)))
+        fresh.load_state_dict(calibrated.state_dict())
+        other = torch.randn(2, 3, 8, 8) * 10
+        self.assertTrue(torch.equal(fresh(other), calibrated(other)))
 
 
 if __name__ == "__main__":

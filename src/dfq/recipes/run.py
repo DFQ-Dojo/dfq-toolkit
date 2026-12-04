@@ -1,6 +1,8 @@
-"""The four stages: make labels, generate images, train with quantization, evaluate."""
+"""The stages: make labels, generate images, train with quantization, quantize after training,
+evaluate."""
 
 import functools
+import itertools
 import random
 from dataclasses import replace
 from pathlib import Path
@@ -16,14 +18,16 @@ from dfq.data.labels import coco_labels, one_box_labels, read_label_set, to_targ
 from dfq.data.synthetic import append_batch, read_manifest, start_set
 from dfq.detection import Detector, targets_to
 from dfq.distill import distill_losses
+from dfq.quant import finish_calibration
 from dfq.recipes.configs import (
     EvaluateConfig,
     GenerateConfig,
     LabelsConfig,
     PsaqConfig,
+    PtqConfig,
     QatConfig,
 )
-from dfq.recipes.data import train_batches, validation_batches
+from dfq.recipes.data import calibration_images, train_batches, validation_batches
 from dfq.recipes.families import float_detector, is_yolo, quantized_detector
 from dfq.synthesis import generate_batch
 from dfq.training import detection_objective, train
@@ -140,4 +144,25 @@ def evaluate(config: EvaluateConfig, output: Path | None) -> dict[str, float]:
     stats = evaluate_coco(evaluated(detector, yolo), batches, samples.coco, with_masks=not yolo)
     if output is not None and distributed.is_main():
         write_json(output, stats)
+    return stats
+
+
+def ptq(config: PtqConfig) -> dict[str, float]:
+    """Calibrate min-max step sizes on `config.images` images, save the quantized network's state
+    dict as `model.pt`, and return its COCO statistics. Runs in one process: under `torchrun`,
+    each process would calibrate on different images."""
+    device = torch.device(config.device)
+    start_run(config.output, config)
+    detector = quantized_detector(config.model, config.quant, None, device)
+    detector.network.eval()
+    yolo = is_yolo(config.model.family)
+    images = calibration_images(config.data, yolo, config.workers)
+    with torch.no_grad():
+        for image in itertools.islice(images, config.images):
+            detector.predict(image.to(device))
+    finish_calibration(detector.network)
+    torch.save(detector.network.state_dict(), config.output / "model.pt")
+    batches, samples = validation_batches(config.validation, yolo, 1, config.workers)
+    stats = evaluate_coco(evaluated(detector, yolo), batches, samples.coco, with_masks=not yolo)
+    write_json(config.output / "result.json", stats)
     return stats

@@ -12,6 +12,9 @@ clamp range and zero outside it. The step size gets `g * (round(q) - q)` inside 
 `g * qn` or `g * qp` outside, where `q = (x - beta) / s` and `g = 1 / sqrt(numel(x) * qp)`.
 The offset gets `g` outside the range and zero inside. The caller passes `g`: LSQ computes it on
 every call, while LSQ+ fixes it on the first batch.
+
+`fixed_step_quantize` is the same forward rule with a given step size and no offset, for
+post-training quantization, which never trains.
 """
 
 from enum import StrEnum
@@ -71,6 +74,12 @@ class _LearnedStepQuantize(Function):
         grad_offset = ((below + above) * grad_output * ctx.grad_factor).sum().reshape(1)
         grad_x = inside * grad_output
         return grad_x, grad_scale, grad_offset, None, None, None, None
+
+
+def fixed_step_quantize(x: Tensor, scale: Tensor, qn: int, qp: int) -> Tensor:
+    """Fake-quantize `x` to `round(clamp(x / scale, qn, qp)) * scale`, rounding half to even.
+    `scale` broadcasts against `x`, so it can hold one step size per channel."""
+    return (x / scale).clamp(qn, qp).round() * scale
 
 
 def lsq_grad_factor(x: Tensor, qp: int) -> float:

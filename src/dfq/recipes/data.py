@@ -146,3 +146,17 @@ def validation_batches(
         Transformed(samples, transform), batch_size, workers, shuffle=False, collate=collate
     )
     return batches, samples
+
+
+def calibration_images(
+    data: CocoData | SyntheticData, yolo: bool, workers: int
+) -> Iterator[Tensor]:
+    """Images for post-training calibration, one per batch, in order and without augmentation:
+    real images get the evaluation preprocessing."""
+    if isinstance(data, SyntheticData):
+        dataset = synthetic_dataset(data)
+        batches = loader(dataset, 1, workers, shuffle=False, collate=stack_batch)
+    else:
+        batches, _ = validation_batches(data, yolo, 1, workers)
+    for batch in batches:
+        yield batch[0]

@@ -41,7 +41,7 @@ All detectors share one Python package, `dfq`, on Python 3.14, managed by [uv](h
 | Path | Content |
 |------|---------|
 | `src/dfq/` | The package: quantization, distillation, image generation, training, detector adapters |
-| `scripts/` | One script per stage: `labels.py`, `generate.py`, `qat.py`, `evaluate.py` |
+| `scripts/` | One script per stage: `labels.py`, `generate.py`, `qat.py`, `ptq.py`, `evaluate.py` |
 | `configs/` | One TOML config per detector and stage |
 | `docs/` | [Background](docs/background.md), [user manual](docs/user-manual.md), [architecture](docs/architecture.md), [glossary](docs/glossary.md) |
 | `tests/` | Unit tests that run on CPU |
@@ -103,12 +103,12 @@ If you find a bug or have an enhancement idea, feel free to open an issue or sub
 If you find our work helpful, please consider citing:
 
 ```bibtex
-@misc{li2025taskspecificzeroshotquantizationawaretraining,
-      title={Task-Specific Zero-shot Quantization-Aware Training for Object Detection}, 
-      author={Changhao Li and Xinrui Chen and Ji Wang and Kang Zhao and Jianfei Chen},
-      year={2025},
-      eprint={2507.16782},
-      archivePrefix={arXiv},
-      primaryClass={cs.CV},
-      url={https://arxiv.org/abs/2507.16782}, 
+@inproceedings{li2025task,
+  title={Task-specific zero-shot quantization-aware training for object detection},
+  author={Li, Changhao and Chen, Xinrui and Wang, Ji and Zhao, Kang and Chen, Jianfei},
+  booktitle={2025 IEEE/CVF International Conference on Computer Vision (ICCV)},
+  pages={22868--22878},
+  year={2025},
+  organization={IEEE}
 }
+```

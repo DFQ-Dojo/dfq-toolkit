@@ -180,6 +180,33 @@ counts epochs.
 If a run stops, for example when a cloud machine is taken back, run the same command with
 `resume=true`. It continues after the last finished epoch from `output/state.pt`.
 
+## `scripts/ptq.py`: post-training quantization
+
+```bash
+uv run --no-sync python scripts/ptq.py configs/swin_t/ptq.toml
+uv run --no-sync python scripts/ptq.py configs/swin_t/ptq.toml \
+  'data={kind="synthetic",directories=["outputs/swin_t/generated"]}' output=\"outputs/swin_t/ptq_syn\"
+```
+
+Post-training quantization (PTQ) trains nothing. It runs the first `images` images of `data` (32 by
+default) through the quantized detector, one at a time and without augmentation, and records the
+range of every quantized layer's input and weight. Each range sets a symmetric step size: one per
+output channel for weights, one per tensor for inputs (`quant.method = "minmax"`). Then it freezes
+the step sizes and scores the detector on `validation`. `data` can be real COCO images, as in
+`configs/swin_t/ptq.toml`, or a synthetic set from Stage I, which keeps PTQ zero-shot. The other
+families take the same keys; copy the config and change `model`.
+
+PTQ runs in one process; do not start it with `torchrun`. It writes to `output`:
+
+| File | Content |
+|---|---|
+| `config.json` | The resolved config |
+| `model.pt` | The quantized network's state dict, with the step sizes frozen |
+| `result.json` | Box (and mask) mAP on `validation` |
+
+`evaluate.py` reloads `model.pt` with `quant={method="minmax",...}` and `checkpoint=`. The
+implementation follows PR #10 by Chaoqun Xiang.
+
 ## `scripts/evaluate.py`: COCO mAP
 
 ```bash
