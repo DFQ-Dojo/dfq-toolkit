@@ -7,6 +7,7 @@ import torch
 from dfq.detection import Detector
 from dfq.models.maskrcnn.resnet import load_resnet50
 from dfq.models.maskrcnn.transformer_rcnn import load_transformer
+from dfq.models.released import read_safetensors, released_state_dict
 from dfq.models.yolo.yolo11 import load_yolo11
 from dfq.models.yolo.yolov5 import load_yolov5
 from dfq.quant import QuantConfig, quantize
@@ -30,6 +31,15 @@ def float_detector(config: ModelConfig, device: torch.device) -> Detector:
     return detector
 
 
+def checkpoint_state(checkpoint: Path, device: torch.device) -> dict[str, object]:
+    """A dfq state dict from a dfq checkpoint, or from a released `.safetensors` file."""
+    if checkpoint.suffix == ".safetensors":
+        released = read_safetensors(checkpoint)
+        return released_state_dict(released)
+    state: dict[str, object] = torch.load(checkpoint, map_location=device, weights_only=False)
+    return state
+
+
 def quantized_detector(
     config: ModelConfig, quant: QuantConfig, checkpoint: Path | None, device: torch.device
 ) -> Detector:
@@ -37,6 +47,6 @@ def quantized_detector(
     detector = float_detector(config, device)
     quantize(detector.network, quant, detector.quant_scope())
     if checkpoint is not None:
-        state = torch.load(checkpoint, map_location=device, weights_only=False)
+        state = checkpoint_state(checkpoint, device)
         detector.network.load_state_dict(state)
     return detector

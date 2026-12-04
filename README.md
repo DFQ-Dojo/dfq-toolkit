@@ -64,7 +64,7 @@ uv run --no-sync python scripts/generate.py configs/resnet50/generate.toml
 Please refer to the [huggingface page](https://huggingface.co/papers/2507.16782) to see the pretrained model of [YOLOv5](https://huggingface.co/collections/DFQ-Dojo/yolov5-dfq-models-68a090a174a34dcb4c86c075), [YOLO11](https://huggingface.co/collections/DFQ-Dojo/yolo11-dfq-models-68a5982368c66014ff20ed3f) and [ViT](https://huggingface.co/collections/DFQ-Dojo/swin-transformer-dfq-models-68bda92e4795f9294ac3b2eb) series.
 
 Box mAP (%) of the released checkpoints on all 5000 images of COCO val2017, measured with
-`scripts/evaluate.py` after `scripts/convert_released.py`; the
+`scripts/evaluate.py`, which downloads them directly; the
 [user manual](docs/user-manual.md#released-checkpoints) shows how. FP is the official float model
 each checkpoint was quantized from.
 
@@ -87,7 +87,6 @@ Where the paper and this code differ, the code and its configs are authoritative
 ## 🎈 TODO
 
 1. Release pretrained weights of Resnet based masked rcnn models.
-2. Convert model to a universal and ergomatic format.
 
 ## 📜 License
 

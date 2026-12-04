@@ -1,4 +1,4 @@
-"""Read the quantized checkpoints released on Hugging Face under `DFQ-Dojo/`.
+"""Download and read the quantized checkpoints released on Hugging Face under `DFQ-Dojo/`.
 
 The old code wrote each released `model.safetensors` from its own quantized network. Three things
 differ from a dfq state dict:
@@ -11,11 +11,14 @@ differ from a dfq state dict:
   step sizes with fresh ones.
 - Tensors are float16.
 
-`read_safetensors` parses the file format directly, so no extra dependency is needed.
+`download_released` fetches a file over HTTPS and `read_safetensors` parses its format directly,
+so no extra dependency is needed.
 """
 
 import json
+import os
 import struct
+import urllib.request
 from pathlib import Path
 
 import torch
@@ -26,6 +29,21 @@ from dfq.models.maskrcnn.mmdet_parts import renamed as mmdet_renamed
 
 DTYPES = {"F16": torch.float16, "F32": torch.float32, "I64": torch.int64}
 STEP_SIZES = {".scale_input": ".input_quantizer.scale", ".scale_weight": ".weight_quantizer.scale"}
+HUB = "https://huggingface.co/DFQ-Dojo"
+
+
+def download_released(name: str, folder: Path) -> Path:
+    """`DFQ-Dojo/<name>/model.safetensors`, downloaded into `folder` unless it is already there.
+    Each process writes its own partial file, so parallel ranks never corrupt the result."""
+    path = folder / f"{name}.safetensors"
+    if path.exists():
+        return path
+    folder.mkdir(parents=True, exist_ok=True)
+    partial = folder / f"{name}.{os.getpid()}.part"
+    url = f"{HUB}/{name}/resolve/main/model.safetensors"
+    urllib.request.urlretrieve(url, partial)
+    partial.replace(path)
+    return path
 
 
 def read_safetensors(path: Path) -> dict[str, Tensor]:

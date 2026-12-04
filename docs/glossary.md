@@ -31,7 +31,7 @@
 | **QAT** | Quantization-aware training: training a model whose layers simulate low-bit arithmetic |
 | **Real labels** | The boxes and classes of COCO train2017, without its images; the label set of the paper's main results |
 | **Recipe** | A function in `src/dfq/recipes/` that runs one stage from one config record |
-| **Released checkpoint** | A quantized model the authors published on Hugging Face under `DFQ-Dojo/`, written by the old code; `scripts/convert_released.py` converts it |
+| **Released checkpoint** | A quantized model the authors published on Hugging Face under `DFQ-Dojo/`, written by the old code; `evaluate.py` loads it by name through `released` |
 | **RPN** | Region proposal network: the Mask R-CNN head whose outputs the logit distillation matches |
 | **Safetensors** | A file format that stores named tensors after a JSON header, used by Hugging Face |
 | **Scope** | The layers a model quantizes, named by patterns over module names |

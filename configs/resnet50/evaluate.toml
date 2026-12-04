@@ -1,4 +1,4 @@
-# COCO val2017 box and mask mAP of the float model; set quant and checkpoint for a QAT result.
+# COCO val2017 box and mask mAP of the float model; set quant and checkpoint (or released) for a QAT result.
 batch_size = 1
 
 [model]

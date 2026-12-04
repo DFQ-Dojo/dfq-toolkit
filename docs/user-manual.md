@@ -225,20 +225,13 @@ stride from theirs.
 
 ### Released checkpoints
 
-The quantized checkpoints on Hugging Face (`DFQ-Dojo/<name>`) were written by the old code: their
-names carry a `model.` prefix, step sizes are stored as `scale_input` and `scale_weight`, quantizer
-state is missing, and tensors are float16. `scripts/convert_released.py` turns one into a dfq state
-dict, which `evaluate.py` and `qat.py` load through `checkpoint=`. The float weights of the same
-family must be in place first (see "Weights" above).
+`evaluate.py` evaluates the quantized checkpoints on Hugging Face (`DFQ-Dojo/<name>`) directly.
+Set `released` to the name. The first run downloads the file into `weights/released/`; later runs
+reuse it. The float weights of the same family must be in place first (see "Weights" above).
 
 ```bash
-curl -L -o yolo11s-dfq-lsqw4a8.safetensors \
-  https://huggingface.co/DFQ-Dojo/yolo11s-dfq-lsqw4a8/resolve/main/model.safetensors
-uv run --no-sync python scripts/convert_released.py yolo11s-dfq-lsqw4a8.safetensors \
-  weights/released/yolo11s-dfq-lsqw4a8.pt
 uv run --no-sync python scripts/evaluate.py configs/yolo11s/evaluate.toml \
-  'quant={method="lsq",weight_bits=4,activation_bits=8}' \
-  checkpoint=\"weights/released/yolo11s-dfq-lsqw4a8.pt\"
+  'quant={method="lsq",weight_bits=4,activation_bits=8}' released=\"yolo11s-dfq-lsqw4a8\"
 ```
 
 Set `quant` to the bits in the name: `lsqw8a8` and `w8a8` are 8 and 8, `w6a6` 6 and 6, `w4a8`

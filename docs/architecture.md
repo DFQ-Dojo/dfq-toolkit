@@ -193,8 +193,9 @@ An adapter wraps a network and implements `Detector`.
   gains by the number of levels, classes and `image_size`, as YOLOv5 does; NMS uses IoU 0.6.
 - `yolo/checkpoints.py`: a restricted unpickler that reads Ultralytics checkpoints into the
   vendored classes (`MODULE_PATHS`, `YOLOV5_PATHS`) and refuses any other class outside a short allow-list.
-- `released.py`: reads the quantized checkpoints released on Hugging Face (`read_safetensors`
-  parses the safetensors format without a dependency) and turns them into dfq state dicts
+- `released.py`: loads the quantized checkpoints released on Hugging Face. `download_released`
+  fetches one, `read_safetensors` parses the safetensors format without a dependency, and
+  `recipes/families.py` turns it into a dfq state dict
   (`released_state_dict`): it drops the `model.` prefix, maps MMDetection names for Mask R-CNN,
   renames `scale_input` and `scale_weight` to the quantizers' `scale`, and marks each quantizer
   started so that loading keeps the trained step sizes.

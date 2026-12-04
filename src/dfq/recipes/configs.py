@@ -4,7 +4,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from dfq.distill import DistillConfig
 from dfq.quant import Method, QuantConfig
@@ -163,10 +163,22 @@ class PtqConfig(Record):
 
 
 class EvaluateConfig(Record):
+    """`checkpoint` is a dfq checkpoint or a released `.safetensors` file; `released` names a
+    released checkpoint, `DFQ-Dojo/<released>` on Hugging Face, to download instead."""
+
     model: ModelConfig
     quant: QuantConfig | None = None
     checkpoint: Path | None = None
+    released: str | None = None
     validation: CocoData
     batch_size: int = 1
     workers: int = 4
     device: str = "cuda"
+
+    @model_validator(mode="after")
+    def one_source(self) -> EvaluateConfig:
+        if self.checkpoint is not None and self.released is not None:
+            raise ValueError("set checkpoint or released, not both")
+        if (self.checkpoint is not None or self.released is not None) and self.quant is None:
+            raise ValueError("a quantized checkpoint needs quant")
+        return self

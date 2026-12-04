@@ -18,6 +18,7 @@ from dfq.data.labels import coco_labels, one_box_labels, read_label_set, to_targ
 from dfq.data.synthetic import append_batch, read_manifest, start_set
 from dfq.detection import Detector, targets_to
 from dfq.distill import distill_losses
+from dfq.models.released import download_released
 from dfq.quant import finish_calibration
 from dfq.recipes.configs import (
     EvaluateConfig,
@@ -31,6 +32,8 @@ from dfq.recipes.data import calibration_images, train_batches, validation_batch
 from dfq.recipes.families import float_detector, is_yolo, quantized_detector
 from dfq.synthesis import generate_batch
 from dfq.training import detection_objective, train
+
+RELEASED_FOLDER = Path("weights/released")
 
 
 def make_labels(config: LabelsConfig) -> int:
@@ -133,10 +136,13 @@ def qat(config: QatConfig) -> dict[str, float]:
 
 def evaluate(config: EvaluateConfig, output: Path | None) -> dict[str, float]:
     device = distributed.start(config.device)
+    checkpoint = config.checkpoint
+    if config.released is not None:
+        checkpoint = download_released(config.released, RELEASED_FOLDER)
     if config.quant is None:
         detector = float_detector(config.model, device)
     else:
-        detector = quantized_detector(config.model, config.quant, config.checkpoint, device)
+        detector = quantized_detector(config.model, config.quant, checkpoint, device)
     yolo = is_yolo(config.model.family)
     batches, samples = validation_batches(
         config.validation, yolo, config.batch_size, config.workers
