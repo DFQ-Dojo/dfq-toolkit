@@ -20,7 +20,7 @@ quant/        fake quantizers (LSQ, LSQ+), quantized Conv2d and Linear, the quan
 vendor/         Ultralytics and YOLOv5 code that the YOLO adapters use, rewritten to dfq's style
 recipes/        connect adapters to the pipelines; only scripts import it
 baselines/      PSAQ-ViT
-scripts/        one thin script per stage
+scripts/        one thin script per stage, plus checkpoint converters
 ```
 
 `distill/`, `synthesis/` and `training/` depend on the `Detector` protocol, never on a model, and
@@ -62,14 +62,21 @@ low-bit integers in the forward pass. `quant/` does this in three steps:
    a `QuantConv2d` or `QuantLinear` in place. The quantized layer shares the float layer's weight,
    so quantize a model after loading its float weights.
 
-Each quantized layer has an `input_quantizer` and a `weight_quantizer`. A quantizer sets its step
-size from the first tensor it sees, and saves that it has started in the state dict. The exact
-forward and backward rules are in the docstring of `quant/functions.py`.
+Each quantized layer has an `input_quantizer` and a `weight_quantizer`. For `lsq` and `lsq+`, a
+`LearnedStepQuantizer` sets its step size from the first tensor it sees, and saves that it has
+started in the state dict. The exact forward and backward rules are in the docstring of
+`quant/functions.py`.
 
 | Method | Offset | Rounding | Gradient factor `g` |
 |---|---|---|---|
 | `lsq` | none | half to even | recomputed on every call |
 | `lsq+` | learned, for activations | half away from zero | fixed on the first batch |
+
+`minmax` is for post-training quantization. A `MinMaxQuantizer` has no trainable parameters. While
+it calibrates, it widens a running minimum and maximum and sets a symmetric step size,
+`max(|min|, |max|) / qp`: one per output channel for weights, one per tensor for inputs.
+`finish_calibration(network)` freezes every `MinMaxQuantizer`; the state dict saves whether it still
+calibrates. `QatConfig` refuses `minmax`, and `PtqConfig` requires it.
 
 ## Distillation (`distill/`)
 

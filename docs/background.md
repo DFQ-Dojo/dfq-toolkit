@@ -96,7 +96,8 @@ gradient passes through unchanged for values inside the range and is zero for cl
 ### PTQ and QAT
 
 - **Post-training quantization (PTQ)** only chooses step sizes, from a few batches of data. It is
-  fast and works well at 8 bits, but loses much accuracy at lower bits.
+  fast and works well at 8 bits, but loses much accuracy at lower bits. `scripts/ptq.py` runs the
+  simplest form, *min-max calibration*: each step size covers the largest value seen.
 - **Quantization-aware training (QAT)** fine-tunes the weights with fake quantization in place,
   so the network learns to live with the rounding. It recovers far more accuracy, but it needs
   training data and compute.

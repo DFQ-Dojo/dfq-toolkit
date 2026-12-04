@@ -22,6 +22,7 @@
 | **Letterbox** | Resizing an image to fit a square without changing its ratio, and padding the rest with grey |
 | **LSQ, LSQ+** | Learned step-size quantization, without and with a learned offset |
 | **mAP** | Mean average precision, COCO's detection score; `mAP50` counts a box as correct at IoU 0.5 |
+| **Min-max calibration** | The PTQ that `scripts/ptq.py` runs: each step size is the largest magnitude seen on a few images, divided by the largest integer |
 | **Model inversion** | Generating inputs by optimizing pixels, with the network frozen, so that a loss of its outputs goes down |
 | **NMS** | Non-maximum suppression: keeping the best of several overlapping predicted boxes |
 | **One-stage, two-stage** | A one-stage detector (YOLO) predicts boxes in one pass; a two-stage detector (Mask R-CNN) proposes regions, then classifies and refines them |

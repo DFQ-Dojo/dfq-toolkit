@@ -41,7 +41,7 @@ All detectors share one Python package, `dfq`, on Python 3.14, managed by [uv](h
 | Path | Content |
 |------|---------|
 | `src/dfq/` | The package: quantization, distillation, image generation, training, detector adapters |
-| `scripts/` | One script per stage: `labels.py`, `generate.py`, `qat.py`, `evaluate.py` |
+| `scripts/` | One script per stage: `labels.py`, `generate.py`, `qat.py`, `ptq.py`, `evaluate.py` |
 | `configs/` | One TOML config per detector and stage |
 | `docs/` | [Background](docs/background.md), [user manual](docs/user-manual.md), [architecture](docs/architecture.md), [glossary](docs/glossary.md) |
 | `tests/` | Unit tests that run on CPU |

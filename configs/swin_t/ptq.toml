@@ -1,0 +1,23 @@
+# Post-training quantization of Swin-T Mask R-CNN: min-max step sizes calibrated on 32 COCO
+# train2017 images, one at a time (PR #10, by Chaoqun Xiang). For a zero-shot calibration, point
+# data at a synthetic set: data = { kind = "synthetic", directories = ["outputs/swin_t/generated"] }.
+output = "outputs/swin_t/ptq_w6a6"
+images = 32
+
+[model]
+family = "swin_t"
+weights = "weights/mask_rcnn_swin-t-p4-w7_fpn_fp16_ms-crop-3x_coco_20210908_165006-90a4008c.pth"
+
+[quant]
+method = "minmax"
+weight_bits = 6
+activation_bits = 6
+
+[data]
+kind = "coco"
+images = "data/coco/train2017"
+annotations = "data/coco/annotations/instances_train2017.json"
+
+[validation]
+images = "data/coco/val2017"
+annotations = "data/coco/annotations/instances_val2017.json"

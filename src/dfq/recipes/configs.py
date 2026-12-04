@@ -4,10 +4,10 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from dfq.distill import DistillConfig
-from dfq.quant import QuantConfig
+from dfq.quant import Method, QuantConfig
 from dfq.synthesis import GenerationConfig
 from dfq.training import TrainConfig
 
@@ -132,6 +132,34 @@ class QatConfig(Record):
     distill: DistillConfig | None = None
     train: TrainConfig
     resume: bool = False
+
+    @field_validator("quant")
+    @classmethod
+    def trainable(cls, quant: QuantConfig) -> QuantConfig:
+        if quant.method is Method.MINMAX:
+            raise ValueError("minmax has no trainable step sizes; run scripts/ptq.py instead")
+        return quant
+
+
+class PtqConfig(Record):
+    """Post-training quantization: calibrate min-max step sizes on the first `images` images of
+    `data`, one at a time, then evaluate on `validation`. `quant.method` must be `minmax`."""
+
+    model: ModelConfig
+    quant: QuantConfig
+    data: Annotated[CocoData | SyntheticData, Field(discriminator="kind")]
+    images: int = Field(default=32, ge=1)
+    validation: CocoData
+    output: Path
+    workers: int = 4
+    device: str = "cuda"
+
+    @field_validator("quant")
+    @classmethod
+    def minmax(cls, quant: QuantConfig) -> QuantConfig:
+        if quant.method is not Method.MINMAX:
+            raise ValueError("post-training quantization needs quant.method = minmax")
+        return quant
 
 
 class EvaluateConfig(Record):
