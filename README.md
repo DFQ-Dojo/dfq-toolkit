@@ -103,12 +103,12 @@ If you find a bug or have an enhancement idea, feel free to open an issue or sub
 If you find our work helpful, please consider citing:
 
 ```bibtex
-@misc{li2025taskspecificzeroshotquantizationawaretraining,
-      title={Task-Specific Zero-shot Quantization-Aware Training for Object Detection}, 
-      author={Changhao Li and Xinrui Chen and Ji Wang and Kang Zhao and Jianfei Chen},
-      year={2025},
-      eprint={2507.16782},
-      archivePrefix={arXiv},
-      primaryClass={cs.CV},
-      url={https://arxiv.org/abs/2507.16782}, 
+@inproceedings{li2025task,
+  title={Task-specific zero-shot quantization-aware training for object detection},
+  author={Li, Changhao and Chen, Xinrui and Wang, Ji and Zhao, Kang and Chen, Jianfei},
+  booktitle={2025 IEEE/CVF International Conference on Computer Vision (ICCV)},
+  pages={22868--22878},
+  year={2025},
+  organization={IEEE}
 }
+```
