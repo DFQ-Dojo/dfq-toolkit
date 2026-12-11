@@ -36,12 +36,12 @@ Our contributions are threefold:
 
 ## 📁 Repository Structure
 
-All detectors share one Python package, `dfq`, on Python 3.14, managed by [uv](https://docs.astral.sh/uv/).
+All detectors share one Python package, `dfq`, on Python 3.12 or later, managed by [uv](https://docs.astral.sh/uv/).
 
 | Path | Content |
 |------|---------|
 | `src/dfq/` | The package: quantization, distillation, image generation, training, detector adapters |
-| `scripts/` | One script per stage: `labels.py`, `generate.py`, `qat.py`, `ptq.py`, `evaluate.py` |
+| `scripts/` | One script per `dfq` command: `labels.py`, `generate.py`, `qat.py`, `ptq.py`, `evaluate.py` |
 | `configs/` | One TOML config per detector and stage |
 | `docs/` | [Background](docs/background.md), [user manual](docs/user-manual.md), [architecture](docs/architecture.md), [glossary](docs/glossary.md) |
 | `tests/` | Unit tests that run on CPU |
@@ -50,21 +50,23 @@ All detectors share one Python package, `dfq`, on Python 3.14, managed by [uv](h
 All four detector families run on `dfq`, without MMDetection, Ultralytics or timm installed.
 
 New to quantization or object detection? [`docs/background.md`](docs/background.md) explains the
-problem, the ideas behind the method and how each script maps to them.
+problem, the ideas behind the method and how each command maps to them.
 
 To start, follow the [user manual](docs/user-manual.md):
 
 ```bash
 uv sync --extra cu132
-uv run --no-sync python scripts/generate.py configs/resnet50/generate.toml
+uv run --no-sync dfq generate configs/resnet50/generate.toml
 ```
+
+To use `dfq` in your own project, run `uv add dfq-toolkit`; the package brings the `dfq` command.
 
 ## 🎀 Pretrained Model
 
 Please refer to the [huggingface page](https://huggingface.co/papers/2507.16782) to see the pretrained model of [YOLOv5](https://huggingface.co/collections/DFQ-Dojo/yolov5-dfq-models-68a090a174a34dcb4c86c075), [YOLO11](https://huggingface.co/collections/DFQ-Dojo/yolo11-dfq-models-68a5982368c66014ff20ed3f) and [ViT](https://huggingface.co/collections/DFQ-Dojo/swin-transformer-dfq-models-68bda92e4795f9294ac3b2eb) series.
 
 Box mAP (%) of the released checkpoints on all 5000 images of COCO val2017, measured with
-`scripts/evaluate.py`, which downloads them directly; the
+`dfq evaluate`, which downloads them directly; the
 [user manual](docs/user-manual.md#released-checkpoints) shows how. FP is the official float model
 each checkpoint was quantized from.
 

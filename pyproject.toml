@@ -4,7 +4,7 @@ version = "0.2.0"
 description = "Task-specific zero-shot quantization-aware training for object detection"
 readme = "README.md"
 license = "AGPL-3.0-or-later"
-requires-python = ">=3.14"
+requires-python = ">=3.12"
 dependencies = [
     "numpy>=2.5",
     "pillow>=12.0",
@@ -14,6 +14,9 @@ dependencies = [
     "torch>=2.15",
     "torchvision>=0.29",
 ]
+
+[project.scripts]
+dfq = "dfq.cli:main"
 
 [project.optional-dependencies]
 # Pick one wheel source for PyTorch: `uv sync --extra cpu` or `uv sync --extra cu132`.
@@ -63,7 +66,7 @@ line-length = 100
 select = ["E", "F", "I", "UP", "B"]
 
 [tool.mypy]
-python_version = "3.14"
+python_version = "3.12"
 files = ["src", "tests", "scripts"]
 explicit_package_bases = true
 mypy_path = "src"

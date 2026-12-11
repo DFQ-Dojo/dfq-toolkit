@@ -8,7 +8,7 @@ detectors (YOLOv5, YOLO11, ResNet and Swin/DeiT Mask R-CNN). The layers are in
   Ultralytics, torchvision and timm provide models, losses and layers, not the workflow.
 - **Pipelines depend on protocols, adapters implement them.** `synthesis/`, `distill/` and
   `training/` depend on the `Detector` protocol in `detection/`. `models/` implements it. They never
-  import each other; only `scripts/` connect them.
+  import each other; only `recipes/` connects them, and `cli` runs the recipes.
 - **Stable modules never import fast-changing ones.** Layers, from stable to fast-changing:
   `common/` -> `quant/` -> `detection/` -> `data/`, `distill/`, `synthesis/`, `training/`;
   `models/` sits beside the last four.
