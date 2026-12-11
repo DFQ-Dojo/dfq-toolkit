@@ -60,8 +60,6 @@ uv run --no-sync dfq generate configs/resnet50/generate.toml
 ```
 
 To use `dfq` in your own project, run `uv add dfq-toolkit`; the package brings the `dfq` command.
-Pushing a `v*` tag releases the package to PyPI and GitHub; see the
-[user manual](docs/user-manual.md#release).
 
 ## 🎀 Pretrained Model
 

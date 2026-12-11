@@ -43,3 +43,27 @@ uses it. Write dates as absolute dates (2026-11-22).
 ```bash
 uv run ruff check && uv run ruff format --check && uv run mypy && uv run python -m unittest
 ```
+
+CI (continuous integration, `.github/workflows/ci.yml`) runs these checks on Python 3.12 and 3.14
+for every pull request and every push to `main`.
+
+# Release
+
+To release version 0.3.0:
+
+1. Set `version = "0.3.0"` in `pyproject.toml`, run `uv lock`, and merge the change into `main`.
+2. Tag the merged commit and push the tag:
+
+   ```bash
+   git tag v0.3.0
+   git push origin v0.3.0
+   ```
+
+The tag starts `.github/workflows/release.yml`. It runs the checks, stops if the tag does not
+match the version in `pyproject.toml`, builds the wheel and source archive, uploads them to PyPI,
+and creates a GitHub release that holds them, with notes made from the merged pull requests.
+
+The upload uses PyPI trusted publishing (PyPI accepts uploads from this workflow, so no token is
+stored). A PyPI owner sets this up once, on PyPI under "Publishing", with
+owner `DFQ-Dojo`, repository `dfq-toolkit`, workflow `release.yml` and environment `pypi`. The
+GitHub repository needs an environment named `pypi` (Settings, Environments).
