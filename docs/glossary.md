@@ -9,6 +9,7 @@
 | **BN prior** | A generation loss that compares each batch-norm layer's input statistics with its running statistics |
 | **Box sampling** | During generation, replacing boxes with the verifier's confident, new detections |
 | **Calibration set** | The images that quantization-aware training uses; here, generated images |
+| **CI** | Continuous integration: GitHub runs the checks on every pull request and push to `main` |
 | **COCO** | Common Objects in Context, the detection dataset with 80 object classes |
 | **Cutout** | An augmentation that blanks random rectangles of an image; the `erase` option in generation |
 | **DIST** | A distillation loss that matches inter- and intra-class relations ([paper](https://arxiv.org/abs/2205.10536)) |
@@ -39,6 +40,7 @@
 | **Step size** | The distance between neighbouring quantized values; LSQ learns it |
 | **Synthetic set** | A directory of generated images, their boxes and a manifest |
 | **Teacher, student** | The full-precision detector, and its quantized copy that learns from it |
+| **Trusted publishing** | PyPI accepts an upload from a named GitHub workflow without a stored token |
 | **TV** | Total variation: the summed difference between neighbouring pixels |
 | **Verifier** | The detector that scores generated images to keep the best and to sample boxes |
 | **WxAy** | Weights in x bits and activations in y bits, such as W4A8 |

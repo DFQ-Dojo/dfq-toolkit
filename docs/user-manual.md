@@ -251,7 +251,7 @@ stride from theirs.
 
 ### Released checkpoints
 
-`evaluate.py` evaluates the quantized checkpoints on Hugging Face (`DFQ-Dojo/<name>`) directly.
+`dfq evaluate` evaluates the quantized checkpoints on Hugging Face (`DFQ-Dojo/<name>`) directly.
 Set `released` to the name. The first run downloads the file into `weights/released/`; later runs
 reuse it. The float weights of the same family must be in place first (see "Weights" above).
 
@@ -276,4 +276,27 @@ uv run --no-sync ruff check && uv run --no-sync ruff format --check && uv run --
   && uv run --no-sync python -m unittest
 ```
 
-The unit tests run on CPU in under a minute and need no data or weights.
+The unit tests run on CPU in under a minute and need no data or weights. On GitHub, CI
+(continuous integration, `.github/workflows/ci.yml`) runs the same checks on Python 3.12 and 3.14
+for every pull request and every push to `main`.
+
+## Release
+
+To release version 0.3.0:
+
+1. Set `version = "0.3.0"` in `pyproject.toml`, run `uv lock`, and merge the change into `main`.
+2. Tag the merged commit and push the tag:
+
+   ```bash
+   git tag v0.3.0
+   git push origin v0.3.0
+   ```
+
+The tag starts `.github/workflows/release.yml`. It runs the checks, stops if the tag does not
+match the version in `pyproject.toml`, builds the wheel and source archive, uploads them to PyPI,
+and creates a GitHub release that holds them, with notes made from the merged pull requests.
+
+The upload uses PyPI trusted publishing: PyPI accepts it because it comes from this repository's
+workflow, so no token is stored. A PyPI owner sets this up once, on PyPI under "Publishing", with
+owner `DFQ-Dojo`, repository `dfq-toolkit`, workflow `release.yml` and environment `pypi`. The
+GitHub repository needs an environment named `pypi` (Settings, Environments).
