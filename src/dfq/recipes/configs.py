@@ -2,7 +2,7 @@
 
 from enum import StrEnum
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -176,7 +176,7 @@ class EvaluateConfig(Record):
     device: str = "cuda"
 
     @model_validator(mode="after")
-    def one_source(self) -> EvaluateConfig:
+    def one_source(self) -> Self:
         if self.checkpoint is not None and self.released is not None:
             raise ValueError("set checkpoint or released, not both")
         if (self.checkpoint is not None or self.released is not None) and self.quant is None:

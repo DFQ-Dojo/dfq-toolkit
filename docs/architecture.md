@@ -18,13 +18,14 @@ quant/        fake quantizers (LSQ, LSQ+), quantized Conv2d and Linear, the quan
     training/   the quantization-aware training loop, optimizer schedule, weight average
   models/       detector adapters; each implements Detector
 vendor/         Ultralytics and YOLOv5 code that the YOLO adapters use, rewritten to dfq's style
-recipes/        connect adapters to the pipelines; only scripts import it
+recipes/        connect adapters to the pipelines; only cli imports it
 baselines/      PSAQ-ViT
-scripts/        one thin script per stage, plus checkpoint converters
+cli             the `dfq` command: one subcommand per stage, plus the checkpoint converter
+scripts/        one thin script per `dfq` command, outside the package
 ```
 
 `distill/`, `synthesis/` and `training/` depend on the `Detector` protocol, never on a model, and
-never on each other. A script connects them: for example, it passes `distill_losses` with a
+never on each other. A recipe connects them: for example, it passes `distill_losses` with a
 student and a teacher to `train` as the objective. Each adapter in `models/`
 implements the protocol.
 
@@ -212,16 +213,20 @@ with one dummy box each. Like `recipes/`, it sits above models and pipelines and
 `recipes/families.py`, add its configs in `configs/<family>/`, and test the adapter on CPU in
 `tests/models/`.
 
-## Recipes and scripts
+## Recipes, the command and scripts
 
-`recipes/configs.py` holds one Pydantic record per script; `recipes/run.py` runs each stage from
-its record. A script parses `config.toml [key=value ...]`, loads the record, and calls its recipe.
+`recipes/configs.py` holds one Pydantic record per stage; `recipes/run.py` runs each stage from
+its record. `cli.py` is the `dfq` command, which `[project.scripts]` installs. Each subcommand
+parses `config.toml [key=value ...]`, loads the record, and calls its recipe. Each file in
+`scripts/` only calls `dfq.cli.main` with its subcommand, so `python scripts/qat.py` keeps
+working from the repository.
 
 ```text
-labels.py    LabelsConfig    -> label set (JSON Lines)
-psaq.py      PsaqConfig      -> synthetic set (PSAQ-ViT baseline)
-convert_checkpoint.py        -> plain checkpoint from a pickled Ultralytics or YOLOv5 one
-generate.py  GenerateConfig  -> synthetic set
-qat.py       QatConfig       -> best.pt, last.pt, epochs.jsonl, result.json
-evaluate.py  EvaluateConfig  -> COCO mAP
+dfq labels    LabelsConfig    -> label set (JSON Lines)
+dfq psaq      PsaqConfig      -> synthetic set (PSAQ-ViT baseline)
+dfq convert                   -> plain checkpoint from a pickled Ultralytics or YOLOv5 one
+dfq generate  GenerateConfig  -> synthetic set
+dfq qat       QatConfig       -> best.pt, last.pt, epochs.jsonl, result.json
+dfq ptq       PtqConfig       -> model.pt and COCO mAP
+dfq evaluate  EvaluateConfig  -> COCO mAP
 ```

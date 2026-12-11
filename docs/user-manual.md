@@ -1,12 +1,32 @@
 # User manual
 
-This manual covers installing `dfq`, running each script, and reading what it writes. Terms are
-defined in [`glossary.md`](glossary.md); [`background.md`](background.md) explains the ideas.
+This manual covers installing `dfq`, running each `dfq` command, and reading what it writes.
+Terms are defined in [`glossary.md`](glossary.md);
+[`background.md`](background.md) explains the ideas.
 
 ## Install
 
-You need [uv](https://docs.astral.sh/uv/) and, for training, an NVIDIA GPU with a CUDA 13.2
-driver. From the repository root:
+You need Python 3.12 or later, [uv](https://docs.astral.sh/uv/) and, for training, an NVIDIA GPU
+with a CUDA 13.2 driver.
+
+### In your own project
+
+`dfq` installs as a package and brings the `dfq` command:
+
+```bash
+uv add dfq-toolkit
+uv run dfq --help
+```
+
+The package holds the code, not the TOML configs in `configs/`. Copy the configs you need from the
+repository, or write your own.
+
+To choose a CPU or a specific CUDA build of PyTorch, follow the
+[uv PyTorch guide](https://docs.astral.sh/uv/guides/integration/pytorch/).
+
+### From the repository
+
+From the repository root:
 
 ```bash
 uv sync --extra cu132   # GPU machine
@@ -50,17 +70,21 @@ MMDetection-format checkpoints load directly; the converter renames their keys o
 Ultralytics checkpoints pickle whole modules. Convert each once into a plain state dict:
 
 ```bash
-uv run --no-sync python scripts/convert_checkpoint.py yolo11s.pt weights/yolo11s.pt
-uv run --no-sync python scripts/convert_checkpoint.py --yolov5 yolov5s.pt weights/yolov5s.pt
+uv run --no-sync dfq convert yolo11s.pt weights/yolo11s.pt
+uv run --no-sync dfq convert --yolov5 yolov5s.pt weights/yolov5s.pt
 ```
 
-## How the scripts work
+## How the commands work
 
-Every script takes a TOML config and optional overrides:
+Every stage command takes a TOML config and optional overrides:
 
 ```bash
-uv run --no-sync python scripts/<script>.py configs/<family>/<stage>.toml [key=value ...]
+uv run --no-sync dfq <stage> configs/<family>/<stage>.toml [key=value ...]
 ```
+
+`dfq --help` lists the commands. The stages are `labels`, `generate`, `psaq`, `qat`, `ptq` and
+`evaluate`; `convert` converts checkpoints. Each script in `scripts/` runs one command, so
+`python scripts/qat.py config.toml` equals `dfq qat config.toml`.
 
 An override is `dotted.key=value`, where the value is written in TOML, so strings need quotes:
 `train.epochs=3`, `output="outputs/try"`, `quant.weight_bits=4`. Each run directory receives
@@ -71,7 +95,7 @@ The method has two stages:
 1. **Stage I, generation:** make a label set, then generate calibration images for it.
 2. **Stage II, QAT:** train the quantized detector on those images, distilling from the float one.
 
-## `scripts/labels.py`: make a label set
+## `dfq labels`: make a label set
 
 | Config | Source |
 |---|---|
@@ -82,10 +106,10 @@ The method has two stages:
 It writes a JSON Lines file of `ImageLabels` records, one per image, with boxes normalized to
 `[0, 1]`.
 
-## `scripts/generate.py`: Stage I
+## `dfq generate`: Stage I
 
 ```bash
-uv run --no-sync python scripts/generate.py configs/resnet50/generate.toml
+uv run --no-sync dfq generate configs/resnet50/generate.toml
 ```
 
 | Config | Generation |
@@ -118,18 +142,18 @@ per GPU with its own `shard_index`, `shard_count`, `output` and `device`:
 
 ```bash
 for gpu in 0 1 2 3; do
-  uv run --no-sync python scripts/generate.py configs/resnet50/generate.toml \
+  uv run --no-sync dfq generate configs/resnet50/generate.toml \
     shard_index=$gpu shard_count=4 device=\"cuda:$gpu\" output=\"outputs/resnet50/generated/$gpu\" &
 done
 ```
 
 Stage II then lists all parts in `data.directories`.
 
-## `scripts/psaq.py`: the PSAQ-ViT baseline
+## `dfq psaq`: the PSAQ-ViT baseline
 
 ```bash
-uv run --no-sync python scripts/psaq.py configs/baselines/psaq.toml
-uv run --no-sync python scripts/qat.py configs/swin_t/qat_ours.toml \
+uv run --no-sync dfq psaq configs/baselines/psaq.toml
+uv run --no-sync dfq qat configs/swin_t/qat_ours.toml \
   data.directories=[\"outputs/baselines/psaq\"] output=\"outputs/swin_t/qat_psaq\"
 ```
 
@@ -138,11 +162,11 @@ like generated images. `load_final_norm = true` loads the classifier's final nor
 baseline ran without it, because the checkpoint's `norm` matched no key in the old code; the
 default keeps that behaviour.
 
-## `scripts/qat.py`: Stage II
+## `dfq qat`: Stage II
 
 ```bash
-uv run --no-sync python scripts/qat.py configs/resnet50/qat_ours.toml
-uv run --no-sync torchrun --nproc-per-node 8 scripts/qat.py configs/resnet50/qat_ours.toml
+uv run --no-sync dfq qat configs/resnet50/qat_ours.toml
+uv run --no-sync torchrun --nproc-per-node 8 --no-python dfq qat configs/resnet50/qat_ours.toml
 ```
 
 | Config | Run |
@@ -180,11 +204,11 @@ counts epochs.
 If a run stops, for example when a cloud machine is taken back, run the same command with
 `resume=true`. It continues after the last finished epoch from `output/state.pt`.
 
-## `scripts/ptq.py`: post-training quantization
+## `dfq ptq`: post-training quantization
 
 ```bash
-uv run --no-sync python scripts/ptq.py configs/swin_t/ptq.toml
-uv run --no-sync python scripts/ptq.py configs/swin_t/ptq.toml \
+uv run --no-sync dfq ptq configs/swin_t/ptq.toml
+uv run --no-sync dfq ptq configs/swin_t/ptq.toml \
   'data={kind="synthetic",directories=["outputs/swin_t/generated"]}' output=\"outputs/swin_t/ptq_syn\"
 ```
 
@@ -207,11 +231,11 @@ PTQ runs in one process; do not start it with `torchrun`. It writes to `output`:
 `evaluate.py` reloads `model.pt` with `quant={method="minmax",...}` and `checkpoint=`. The
 implementation follows PR #10 by Chaoqun Xiang.
 
-## `scripts/evaluate.py`: COCO mAP
+## `dfq evaluate`: COCO mAP
 
 ```bash
-uv run --no-sync python scripts/evaluate.py configs/resnet50/evaluate.toml
-uv run --no-sync python scripts/evaluate.py configs/resnet50/evaluate.toml \
+uv run --no-sync dfq evaluate configs/resnet50/evaluate.toml
+uv run --no-sync dfq evaluate configs/resnet50/evaluate.toml \
   'quant={method="lsq",weight_bits=8,activation_bits=8}' checkpoint=\"outputs/resnet50/qat_ours/best.pt\" \
   --output outputs/resnet50/qat_ours/val.json
 ```
@@ -225,12 +249,12 @@ stride from theirs.
 
 ### Released checkpoints
 
-`evaluate.py` evaluates the quantized checkpoints on Hugging Face (`DFQ-Dojo/<name>`) directly.
+`dfq evaluate` evaluates the quantized checkpoints on Hugging Face (`DFQ-Dojo/<name>`) directly.
 Set `released` to the name. The first run downloads the file into `weights/released/`; later runs
 reuse it. The float weights of the same family must be in place first (see "Weights" above).
 
 ```bash
-uv run --no-sync python scripts/evaluate.py configs/yolo11s/evaluate.toml \
+uv run --no-sync dfq evaluate configs/yolo11s/evaluate.toml \
   'quant={method="lsq",weight_bits=4,activation_bits=8}' released=\"yolo11s-dfq-lsqw4a8\"
 ```
 

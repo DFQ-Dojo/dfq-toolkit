@@ -2,7 +2,7 @@
 
 This page is for readers who know deep learning (training with backpropagation, CNNs, maybe
 transformers) but not quantization or object detection. It explains the problem, the ideas the
-method builds on, and how each script maps to them. The [user manual](user-manual.md) then shows
+method builds on, and how each command maps to them. The [user manual](user-manual.md) then shows
 how to run things, and the [architecture](architecture.md) shows how the code is organised. Short
 definitions of every term are in the [glossary](glossary.md).
 
@@ -96,7 +96,7 @@ gradient passes through unchanged for values inside the range and is zero for cl
 ### PTQ and QAT
 
 - **Post-training quantization (PTQ)** only chooses step sizes, from a few batches of data. It is
-  fast and works well at 8 bits, but loses much accuracy at lower bits. `scripts/ptq.py` runs the
+  fast and works well at 8 bits, but loses much accuracy at lower bits. `dfq ptq` runs the
   simplest form, *min-max calibration*: each step size covers the largest value seen.
 - **Quantization-aware training (QAT)** fine-tunes the weights with fake quantization in place,
   so the network learns to live with the rounding. It recovers far more accuracy, but it needs
@@ -181,24 +181,24 @@ The teacher is frozen. The student starts from the teacher's weights, so QAT onl
 what rounding destroyed. Training runs on the generated images (100 epochs for YOLO and ResNet-50,
 15 for Swin), scores the student on COCO val2017 and keeps the best epoch.
 
-## The pipeline, script by script
+## The pipeline, command by command
 
 ```text
-COCO train labels ──► labels.py ──► label set (boxes only, no images)
+COCO train labels ──► dfq labels ──► label set (boxes only, no images)
                                         │
-          float detector ──► generate.py ──► calibration set (synthetic images + boxes)
+          float detector ──► dfq generate ──► calibration set (synthetic images + boxes)
                                         │
- float teacher + quantized student ──► qat.py ──► quantized checkpoint
+ float teacher + quantized student ──► dfq qat ──► quantized checkpoint
                                         │
-                 COCO val2017 ──► evaluate.py ──► mAP
+                 COCO val2017 ──► dfq evaluate ──► mAP
 ```
 
-| Stage | Script | Config | Writes |
+| Stage | Command | Config | Writes |
 |---|---|---|---|
-| Labels | `scripts/labels.py` | `configs/labels/*.toml` | a label set (`.jsonl`) |
-| Stage I: generation | `scripts/generate.py` | `configs/<family>/generate.toml` | a synthetic set directory |
-| Stage II: QAT | `scripts/qat.py` | `configs/<family>/qat_ours.toml` | `best.pt`, `last.pt`, `epochs.jsonl` |
-| Evaluation | `scripts/evaluate.py` | `configs/<family>/evaluate.toml` | box (and mask) mAP |
+| Labels | `dfq labels` | `configs/labels/*.toml` | a label set (`.jsonl`) |
+| Stage I: generation | `dfq generate` | `configs/<family>/generate.toml` | a synthetic set directory |
+| Stage II: QAT | `dfq qat` | `configs/<family>/qat_ours.toml` | `best.pt`, `last.pt`, `epochs.jsonl` |
+| Evaluation | `dfq evaluate` | `configs/<family>/evaluate.toml` | box (and mask) mAP |
 
 Generation is the expensive stage: every batch of images needs thousands of forward and backward
 passes through the detector, so 2,048 images take many GPU-hours. A QAT epoch is cheap by
